@@ -1,0 +1,10 @@
+.git
+.gitignore
+*.md
+test_client.py
+*.wav
+*.mp3
+__pycache__/
+*.pyc
+.venv/
+venv/

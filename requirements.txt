@@ -1,0 +1,48 @@
+# =============================================================================
+# requirements.txt  —  Qwen3-TTS Voice Clone on RunPod Serverless (vLLM-Omni)
+# =============================================================================
+# This project spans THREE environments. Only the LOCAL CLIENT section below is
+# meant to be installed with:   pip install -r requirements.txt
+#
+# The worker (Docker image) and the model-download deps are installed
+# DIFFERENTLY (see notes). In particular, DO NOT `pip install vllm` here —
+# it must come from the CUDA base image, or you get a CPU-only PyTorch build
+# that fails on GPU (this is the exact bug we hit and fixed).
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# 1) LOCAL CLIENT  (your machine — runs test_client.py / test_matrix.py / measure.py)
+#    Install these:   pip install -r requirements.txt
+# -----------------------------------------------------------------------------
+requests>=2.31           # HTTP calls to the RunPod endpoint; also used by the worker handler
+
+# (Everything else the client uses is Python stdlib: base64, json, argparse,
+#  os, sys, time, mimetypes, asyncio — no install needed.)
+
+# -----------------------------------------------------------------------------
+# 2) WORKER / Docker image  (installed by the Dockerfile — listed here for reference only)
+#    These are NOT installed via `pip install -r requirements.txt`.
+# -----------------------------------------------------------------------------
+# vllm==0.22.0            # PROVIDED BY the base image `vllm/vllm-openai:v0.22.0`
+#                         #   -> ships the correct CUDA build of PyTorch + vLLM.
+#                         #   NEVER `pip install vllm` on a GPU-less build host (CPU fallback).
+# vllm-omni               # Installed from source in the Dockerfile:
+#                         #   pip install "git+https://github.com/vllm-project/vllm-omni.git"
+#                         #   (git main is version-aligned to vLLM 0.22.0)
+# runpod>=1.6.0           # RunPod Serverless SDK (pip-installed in the Dockerfile)
+# requests>=2.31          # used by handler.py / handler_concurrent.py to proxy to vLLM-Omni
+#                         # (the concurrent handler needs no extra dep — it uses asyncio.to_thread)
+
+# -----------------------------------------------------------------------------
+# 3) MODEL DOWNLOAD  (run ONCE on the temporary RunPod pod to populate the volume)
+#    Install on the pod:   pip install -U huggingface_hub
+# -----------------------------------------------------------------------------
+# huggingface_hub         # provides the modern `hf` CLI:  hf download Qwen/Qwen3-TTS-12Hz-1.7B-Base
+#                         # (the old `huggingface-cli` is deprecated and no longer works)
+
+# -----------------------------------------------------------------------------
+# 4) SYSTEM PACKAGES  (NOT pip — for completeness)
+# -----------------------------------------------------------------------------
+# ffmpeg                  # LOCAL: convert reference audio to 16 kHz mono WAV
+#                         #   Windows:  winget install Gyan.FFmpeg   (or: choco install ffmpeg)
+#                         # WORKER: installed via apt-get in the Dockerfile (with libsndfile1)
